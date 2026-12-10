@@ -16,6 +16,10 @@
  */
 import { defineConfig, devices } from '@playwright/test'
 
+// `just e2e-production`: the same specs against the deployed site, through
+// tests/e2e/production-proxy.mjs on the same port, so no spec changes.
+const PRODUCTION = !!process.env.E2E_PRODUCTION
+
 export default defineConfig({
   testDir: './tests/e2e',
   fullyParallel: true,
@@ -34,7 +38,9 @@ export default defineConfig({
                             viewport: { width: 390, height: 844 }, isMobile: false } },
   ],
   webServer: {
-    command: 'python3 -m http.server 8123 --directory dist --bind 127.0.0.1',
+    command: PRODUCTION
+      ? 'node tests/e2e/production-proxy.mjs'
+      : 'python3 -m http.server 8123 --directory dist --bind 127.0.0.1',
     url: 'http://127.0.0.1:8123/',
     // Nikdy se needoptuje cizí server. `reuseExistingServer: true` převezme
     // *jakýkoli* proces na tom portu — i takový, který servíruje úplně jiný

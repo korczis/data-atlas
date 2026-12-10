@@ -1,0 +1,31 @@
+# The CI model: every gate the workflows run, and the one `majordomus finish` asks live.
+# A gate a workflow runs with no line here, or a line here no workflow runs, is a defect.
+# `build` and `deploy` of pages.yml run no gate of their own beyond `check`.
+version: 1
+gates:
+  # Job `check` of ci.yml (branches, pull requests); on main the same recipe runs in job
+  # `build` of pages.yml before the deploy, so the two cannot drift. Followed by the
+  # generated-file diff.
+  - id: check
+    job: check
+    runs: just check
+    always: true
+  - id: doctor
+    job: supervision
+    runs: majordomus doctor
+    always: true
+  # Job `verify` ("Verify production") of pages.yml runs `just e2e-production` after the
+  # deploy. It has no line of its own: it runs only after a landing, so no task could ever
+  # report it, and `done` below already requires it to have passed on the served build.
+  # Asked by `majordomus finish`, not by CI: before a landing there is nothing served to judge.
+  # rule fleet.done-means-deployed-and-verified
+  - id: done
+    job: verify
+    at-finish: true
+    network: true
+    runs: python3 tools/done.py
+    summary: the head is on main, production serves a build containing it, and Verify production passed on that build
+classes:
+  - id: everything
+    paths: ['**']
+    gates: full

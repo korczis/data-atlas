@@ -51,6 +51,8 @@ EXEMPT_FROM_CHECK = {
 NOT_RUNNABLE = {
     "tests/helpers.mjs": "shared jsdom harness, imported by the suites",
     "tests/e2e/pages.mjs": "shared page list, imported by the specs",
+    "tests/e2e/production-proxy.mjs": "the web server playwright.config.mjs starts "
+                                      "for `just e2e-production`",
 }
 
 # Recipes `check` must keep depending on for CI's generated-file diff to mean

@@ -31,3 +31,5 @@ warehouse/.env
 
 # Python venv, pokud si ho někdo vytvoří vedle balíčku.
 warehouse/.venv/
+.ai/local/
+.ai/repo/**/.tmp.*
