@@ -95,6 +95,7 @@ catalog:
 build: _deps
     python3 tools/build_page.py
     python3 tools/build_places.py
+    python3 tools/build_api.py
 
 # Generate docs/CATALOG.md and docs/COVERAGE.md from data/catalog.csv
 [group('build')]
@@ -126,6 +127,7 @@ test: _deps build
     node tests/meta.mjs
     node tests/flowbite.mjs
     node tests/places.mjs
+    node tests/api.mjs
     python3 tests/done_test.py
 
 # Repository conventions: UI templates (docs/UI-RULES.md), the classes Flowbite

@@ -268,6 +268,10 @@ file stays the long-form explanation, and a change to one changes the other.
   the deployed site through `tests/e2e/production-proxy.mjs`, which answers on the
   local port with the bytes production serves, so the specs' absolute paths work under
   the `/data-atlas/` prefix. Both read the site URL from `homepage` in `package.json`.
+- **JSON API.** `tools/build_api.py`, run by `just build`, writes `dist/api/v1/` (sources,
+  countries, per-country files, coverage, vocabularies) and its OpenAPI document from the
+  same committed data the page uses, leaving out the browsing columns; `tests/api.mjs`
+  re-derives it from the CSV. Each operation is tagged with the features it serves.
 - **Existence matrix.** The product's features are records under `.ai/repo/features/`
   (`feature/v1`). `tools/check_existence.py`, run by `just lint`, derives every feature
   against tests, docs, rule, site, production, API and MCP from the repository and the

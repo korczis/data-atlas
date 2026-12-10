@@ -13,7 +13,9 @@ reach. No cell is typed: each is read from the repository and the build.
   site        a web feature's route is a page the build wrote into dist/
   production  a web feature with tests is checked on production: pages.yml runs
               `just e2e-production`, which replays those specs on the live site
-  api, mcp    the product serves the feature to programs (none yet)
+  api         an operation of the generated dist/api/v1/openapi.json is tagged with
+              the feature's id (tools/build_api.py)
+  mcp         the product serves the feature to programs over MCP (none yet)
 
 A cell that does not apply carries a reason in .ai/repo/features/existence.yaml
 under `not_applicable`; a known gap carries an entry under `baseline`. The gate
@@ -91,7 +93,21 @@ def page_file(route: str) -> Path:
     return DIST / path
 
 
-def evidence(f: dict, specs: str, suites: str, rules: set[str], pages_yml: str) -> dict:
+def api_operations() -> dict[str, list[str]]:
+    """feature id -> the operationIds of the generated OpenAPI tagged with it."""
+    spec_path = DIST / "api" / "v1" / "openapi.json"
+    if not spec_path.is_file():
+        return {}
+    ops: dict[str, list[str]] = {}
+    for item in json.loads(spec_path.read_text(encoding="utf-8"))["paths"].values():
+        for op in item.values():
+            for tag in op.get("tags", []):
+                ops.setdefault(tag, []).append(op["operationId"])
+    return ops
+
+
+def evidence(f: dict, specs: str, suites: str, rules: set[str], pages_yml: str,
+             api: dict[str, list[str]]) -> dict:
     web = [o for o in f["opens"] if o.startswith("/")]
     cmds = [o.split()[1] for o in f["opens"] if o.startswith("just ")]
     cell: dict[str, str | None] = {}
@@ -119,7 +135,8 @@ def evidence(f: dict, specs: str, suites: str, rules: set[str], pages_yml: str) 
     cell["production"] = ("Verify production replays the e2e specs"
                           if web and cell["tests"] and "just e2e-production" in pages_yml
                           else None)
-    cell["api"] = None
+    ops = api.get(f["id"])
+    cell["api"] = f"openapi {', '.join(ops)}" if ops else None
     cell["mcp"] = None
     return cell
 
@@ -134,8 +151,9 @@ def matrix() -> list[dict]:
                        for p in (ROOT / d).glob("*.*") if p.suffix in (".mjs", ".py"))
     pages_yml = (ROOT / ".github" / "workflows" / "pages.yml").read_text(encoding="utf-8")
     rules = rule_ids()
+    api = api_operations()
     return [{"id": f["id"], "title": f["title"],
-             "cells": evidence(f, specs, suites, rules, pages_yml)} for f in features()]
+             "cells": evidence(f, specs, suites, rules, pages_yml, api)} for f in features()]
 
 
 def judge(rows: list[dict], ledger: dict) -> tuple[list[str], list[str]]:

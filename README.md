@@ -89,6 +89,10 @@ Pravidla, kterými se řídí úpravy — zdroj pravdy, generované soubory, pas
 a definice hotového — jsou v [`AGENTS.md`](AGENTS.md); postup pro Claude Code
 v [`CLAUDE.md`](CLAUDE.md). Obojí je anglicky, protože to čtou agenti.
 
+Katalog je i pro programy: build zapisuje statické JSON API do `dist/api/v1/`
+(zdroje, země, pokrytí, číselníky) s popisem OpenAPI v `dist/api/v1/openapi.json`,
+na webu pod `api/v1/`. Sloupce z historie prohlížeče do něj nejdou.
+
 Repozitář je pod dohledem [Majordomus](https://majordomus.dev): vrstva
 [`.ai/`](.ai/README.md) nese pravidla (`.ai/repo/rules/project/`), politiku
 a model CI (`.ai/repo/ci/gates.yaml`). Hooky v `.githooks/` zapne `just install`
