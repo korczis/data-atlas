@@ -10,7 +10,6 @@ not_applicable:
     api: "a delivery format of the catalogue, not data of its own; its rows are served by listSources"
     mcp: "a delivery format of the catalogue, not data of its own; the catalogue's tools serve its rows"
 baseline:
-  - {feature: link-verification, column: tests}
   - {feature: link-verification, column: site}
   - {feature: link-verification, column: production}
   - {feature: link-verification, column: api}
