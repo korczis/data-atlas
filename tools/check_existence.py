@@ -15,7 +15,7 @@ reach. No cell is typed: each is read from the repository and the build.
               `just e2e-production`, which replays those specs on the live site
   api         an operation of the generated dist/api/v1/openapi.json is tagged with
               the feature's id (tools/build_api.py)
-  mcp         the product serves the feature to programs over MCP (none yet)
+  mcp         a tool of tools/mcp_server.py names the feature in `_meta.features`
 
 A cell that does not apply carries a reason in .ai/repo/features/existence.yaml
 under `not_applicable`; a known gap carries an entry under `baseline`. The gate
@@ -106,8 +106,19 @@ def api_operations() -> dict[str, list[str]]:
     return ops
 
 
+def mcp_tools() -> dict[str, list[str]]:
+    """feature id -> the MCP tools that name it."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    import mcp_server  # the server's own declaration, not a copy of it
+    tools: dict[str, list[str]] = {}
+    for tool in mcp_server.TOOLS:
+        for fid in tool.get("_meta", {}).get("features", []):
+            tools.setdefault(fid, []).append(tool["name"])
+    return tools
+
+
 def evidence(f: dict, specs: str, suites: str, rules: set[str], pages_yml: str,
-             api: dict[str, list[str]]) -> dict:
+             api: dict[str, list[str]], mcp: dict[str, list[str]]) -> dict:
     web = [o for o in f["opens"] if o.startswith("/")]
     cmds = [o.split()[1] for o in f["opens"] if o.startswith("just ")]
     cell: dict[str, str | None] = {}
@@ -137,7 +148,8 @@ def evidence(f: dict, specs: str, suites: str, rules: set[str], pages_yml: str,
                           else None)
     ops = api.get(f["id"])
     cell["api"] = f"openapi {', '.join(ops)}" if ops else None
-    cell["mcp"] = None
+    tools = mcp.get(f["id"])
+    cell["mcp"] = f"tools {', '.join(tools)}" if tools else None
     return cell
 
 
@@ -151,9 +163,10 @@ def matrix() -> list[dict]:
                        for p in (ROOT / d).glob("*.*") if p.suffix in (".mjs", ".py"))
     pages_yml = (ROOT / ".github" / "workflows" / "pages.yml").read_text(encoding="utf-8")
     rules = rule_ids()
-    api = api_operations()
+    api, mcp = api_operations(), mcp_tools()
     return [{"id": f["id"], "title": f["title"],
-             "cells": evidence(f, specs, suites, rules, pages_yml, api)} for f in features()]
+             "cells": evidence(f, specs, suites, rules, pages_yml, api, mcp)}
+            for f in features()]
 
 
 def judge(rows: list[dict], ledger: dict) -> tuple[list[str], list[str]]:

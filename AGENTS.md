@@ -272,6 +272,9 @@ file stays the long-form explanation, and a change to one changes the other.
   countries, per-country files, coverage, vocabularies) and its OpenAPI document from the
   same committed data the page uses, leaving out the browsing columns; `tests/api.mjs`
   re-derives it from the CSV. Each operation is tagged with the features it serves.
+- **MCP.** `tools/mcp_server.py` (`just mcp`) serves the same catalogue over stdio MCP
+  with no dependency beyond Python, reusing `tools/build_api.py`'s loader;
+  `tests/mcp.mjs` starts it as a client does and calls every tool it lists.
 - **Existence matrix.** The product's features are records under `.ai/repo/features/`
   (`feature/v1`). `tools/check_existence.py`, run by `just lint`, derives every feature
   against tests, docs, rule, site, production, API and MCP from the repository and the

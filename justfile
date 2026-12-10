@@ -97,6 +97,11 @@ build: _deps
     python3 tools/build_places.py
     python3 tools/build_api.py
 
+# The catalogue over MCP on stdin/stdout, for agents (no build, no network)
+[group('build')]
+mcp:
+    python3 tools/mcp_server.py
+
 # Generate docs/CATALOG.md and docs/COVERAGE.md from data/catalog.csv
 [group('build')]
 docs:
@@ -128,6 +133,7 @@ test: _deps build
     node tests/flowbite.mjs
     node tests/places.mjs
     node tests/api.mjs
+    node tests/mcp.mjs
     python3 tests/done_test.py
 
 # Repository conventions: UI templates (docs/UI-RULES.md), the classes Flowbite
