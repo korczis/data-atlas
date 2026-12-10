@@ -50,3 +50,28 @@ jobs:
             || { echo "::error::data/catalog.csv neodpovídá data/sources/*.json — spusť 'just catalog' a commitni výsledek"; exit 1; }
           git diff --exit-code docs/CATALOG.md docs/COVERAGE.md \
             || { echo "::error::docs/ neodpovídá data/catalog.csv — spusť 'just docs' a commitni výsledek"; exit 1; }
+
+  # Majordomus governance (.ai/): the policy, the wiring of every declared enforcement
+  # (.githooks/), the projections and the records. Pinned; the installer verifies the
+  # release's SHA-256.
+  supervision:
+    name: Majordomus supervision
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      MAJORDOMUS_VERSION: v1.5.0
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Install majordomus
+        run: |
+          curl -fsSL https://majordomus.dev/install.sh | sh -s -- --version "$MAJORDOMUS_VERSION"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: majordomus doctor
+        run: |
+          git config core.hooksPath .githooks
+          majordomus version
+          majordomus doctor

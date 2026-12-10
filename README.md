@@ -81,11 +81,20 @@ just build       # dist/ z data/catalog.csv — hlavní stránka i stránky zem�
 just check       # brána: vše, co pouští CI. Deterministické a offline
 just links       # ověření odkazů (chodí po síti; --country AT, --topic companies, --changed)
 just serve       # náhled na localhost:8000
+just e2e-production  # e2e testy proti nasazenému webu (síť, Chrome)
+just done        # je HEAD v main, nasazený a ověřený na produkci? (0 ano · 10 ještě ne · 12 nevím)
 ```
 
 Pravidla, kterými se řídí úpravy — zdroj pravdy, generované soubory, pasti
 a definice hotového — jsou v [`AGENTS.md`](AGENTS.md); postup pro Claude Code
 v [`CLAUDE.md`](CLAUDE.md). Obojí je anglicky, protože to čtou agenti.
+
+Repozitář je pod dohledem [Majordomus](https://majordomus.dev): vrstva
+[`.ai/`](.ai/README.md) nese pravidla (`.ai/repo/rules/project/`), politiku
+a model CI (`.ai/repo/ci/gates.yaml`). Hooky v `.githooks/` zapne `just install`
+(npm `prepare` nastaví `core.hooksPath`). Hotové je až to, co je v `main`,
+produkce to servíruje (`revision.txt`) a job Verify production na tom prošel —
+`majordomus finish` se na to ptá přes `just done`.
 
 ### Datový řetěz
 

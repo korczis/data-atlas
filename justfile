@@ -43,6 +43,11 @@ help:
     @echo "  just links        verify catalogue URLs"
     @echo "                    narrow it: --country AT · --topic companies · --changed"
     @echo
+    @echo "Production, after a landing on main (network):"
+    @echo "  just e2e-production  the e2e suite against the deployed site, in real Chrome"
+    @echo "  just done            is HEAD on main, served by production and verified there?"
+    @echo "                       (the at-finish gate majordomus finish asks; exit 0 · 10 · 12)"
+    @echo
     @echo "Needs a Chrome profile on disk, local only:"
     @echo "  just refresh      extract -> scan -> longlist -> sanitize -> provenance -> catalog -> docs -> build"
 
@@ -174,6 +179,20 @@ links *ARGS:
 serve: build
     @echo "http://localhost:8000"
     python3 -m http.server 8000 --directory dist
+
+# ── deploy ────────────────────────────────────────────────────────────────────
+# Production, not the build: these read the deployed site over the network, so they
+# stay out of `check`, which must pass on a clean clone with no network.
+
+# The e2e suite against the deployed site (through tests/e2e/production-proxy.mjs)
+[group('deploy')]
+e2e-production *ARGS: _deps _chrome build
+    E2E_PRODUCTION=1 npx playwright test {{ ARGS }}
+
+# Is a commit on main, served by production and verified there? (exit 0 · 10 not yet · 12 cannot tell)
+[group('deploy')]
+done *ARGS:
+    python3 tools/done.py {{ ARGS }}
 
 # ── data ──────────────────────────────────────────────────────────────────────
 # These recipes need a Chrome profile on disk and never run in CI.

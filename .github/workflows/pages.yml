@@ -2,11 +2,12 @@ name: Pages
 
 # Stránka se staví z committnutých CSV v data/. Datový řetěz nad Chrome
 # profilem běží jen lokálně — v CI k němu není přístup ani důvod.
+# Každý push do main se nasadí, i kdyby měnil jen dokumentaci: `just done` (tools/done.py)
+# se ptá, zda produkce servíruje build, který commit obsahuje, a filtr cest by ten commit
+# nechal nenasazený navždy.
 on:
   push:
     branches: [main]
-    paths: ['data/**', 'src/**', 'tools/**', 'static/**', 'tests/**', 'package*.json',
-            'justfile', '.gitattributes', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -64,6 +65,11 @@ jobs:
           git diff --exit-code docs/CATALOG.md docs/COVERAGE.md \
             || { echo "::error::docs/ neodpovídá data/catalog.csv — spusť 'just docs' a commitni výsledek"; exit 1; }
 
+      # Produkce říká, který commit servíruje: Verify production na něj čeká
+      # a `just done` z něj čte, zda je práce nasazená.
+      - name: Razítko revize
+        run: printf '%s\n' "$GITHUB_SHA" > dist/revision.txt
+
       - uses: actions/configure-pages@v6
       # include-hidden-files, protože v5 nově vylučuje všechny tečkové soubory
       # (v3 vylučovala jen .git a .github). Bez toho by z artefaktu tiše
@@ -73,8 +79,33 @@ jobs:
           path: dist
           include-hidden-files: true
 
+  # Majordomus governance (.ai/): the policy, the wiring of every declared enforcement
+  # (.githooks/), the projections and the records. Pinned; the installer verifies the
+  # release's SHA-256.
+  supervision:
+    name: Majordomus supervision
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      MAJORDOMUS_VERSION: v1.5.0
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Install majordomus
+        run: |
+          curl -fsSL https://majordomus.dev/install.sh | sh -s -- --version "$MAJORDOMUS_VERSION"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: majordomus doctor
+        run: |
+          git config core.hooksPath .githooks
+          majordomus version
+          majordomus doctor
+
   deploy:
-    needs: build
+    needs: [build, supervision]
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -82,3 +113,51 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5
+
+  # Týž e2e balík, který prošel před nasazením, teď proti produkci: nejdřív se počká,
+  # až produkce servíruje právě tenhle commit, pak se proklikne v opravdovém Chrome
+  # (tests/e2e/production-proxy.mjs). Jméno jobu čte tools/done.py — neměnit.
+  verify:
+    name: Verify production
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - run: npm ci
+
+      - name: Instalace just
+        run: |
+          curl -fsSL -o just.tar.gz \
+            https://github.com/casey/just/releases/download/1.58.0/just-1.58.0-x86_64-unknown-linux-musl.tar.gz
+          echo "4a5cc2f53e6f0f8c59092a6cc38291eb729d46a7dd95d3ae582008881b84931d  just.tar.gz" | sha256sum -c -
+          sudo tar -xzf just.tar.gz -C /usr/local/bin just
+          rm just.tar.gz
+
+      - name: Chrome pro Playwright
+        run: npx playwright install --with-deps chrome
+
+      - name: Produkce servíruje tenhle commit
+        run: |
+          base=$(node -p "require('./package.json').homepage.replace(/\/?$/, '/')")
+          for attempt in $(seq 1 40); do
+            if curl -fsS "${base}revision.txt?nocache=${GITHUB_SHA}" | grep -qx "$GITHUB_SHA"; then
+              echo "production serves $GITHUB_SHA"; exit 0
+            fi
+            sleep 15
+          done
+          echo "::error::production does not serve $GITHUB_SHA after 10 minutes"
+          exit 1
+
+      - name: e2e proti produkci
+        run: just e2e-production
