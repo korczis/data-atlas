@@ -153,9 +153,12 @@ shots *ARGS:
     python3 tools/shoot.py {{ ARGS }}
 
 # Click through the built pages in a real browser (Playwright, system Chrome)
+# Positional arguments, not {{ ARGS }}: the interpolation drops the quoting, and
+# `-g "two words"` would reach Playwright as three arguments and match no test.
 [group('test')]
+[positional-arguments]
 e2e *ARGS: _deps _chrome build
-    npx playwright test {{ ARGS }}
+    npx playwright test "$@"
 
 # Typography: line length, field font size, heading hierarchy
 [group('test')]
@@ -186,8 +189,9 @@ serve: build
 
 # The e2e suite against the deployed site (through tests/e2e/production-proxy.mjs)
 [group('deploy')]
+[positional-arguments]
 e2e-production *ARGS: _deps _chrome build
-    E2E_PRODUCTION=1 npx playwright test {{ ARGS }}
+    E2E_PRODUCTION=1 npx playwright test "$@"
 
 # Is a commit on main, served by production and verified there? (exit 0 · 10 not yet · 12 cannot tell)
 [group('deploy')]
