@@ -22,7 +22,8 @@ comments never count as evidence.
               the feature's id (tools/build_api.py)
   mcp         a tool of tools/mcp_server.py names the feature in `_meta.features`
 
-The ledger is .ai/repo/features/existence.yaml: `not_applicable` gives a reason
+The ledger is .ai/repo/features/existence.yaml (JSON under `#` comments, read with the
+standard library like the rest of the build): `not_applicable` gives a reason
 per cell, `baseline` lists known gaps, `removed` gives a reason per feature
 dropped. The gate fails on a gap with neither reason nor baseline entry, on a
 baseline entry that is no longer a gap, on a reason for a cell that is now
@@ -44,8 +45,6 @@ import sys
 import tempfile
 from pathlib import Path
 
-import yaml
-
 ROOT = Path(__file__).resolve().parent.parent
 FEATURES = ROOT / ".ai" / "repo" / "features"
 LEDGER = FEATURES / "existence.yaml"
@@ -63,13 +62,58 @@ FILES = re.compile(r"\b(?:tools|src|tests|warehouse|data)/[\w./-]+\.\w+")
 
 # ── reading ──────────────────────────────────────────────────────────────────
 
+# The site's build is standard-library Python (AGENTS.md), so YAML is read here in the two
+# shapes this gate meets and nothing else, failing on any other line instead of guessing.
+FRONT_LINE = re.compile(r'^([a-z_]+): (.*)$')
+
+
+def scalar(raw: str, where: str):
+    """One front-matter value: "a JSON string", [a flow, list] or a bare scalar."""
+    if raw.startswith('"'):
+        try:
+            return json.loads(raw)
+        except json.JSONDecodeError as exc:
+            raise SystemExit(f"check_existence: {where}: unreadable string ({exc})")
+    if raw.startswith("["):
+        if not raw.endswith("]") or any(c in raw[1:-1] for c in '[]{}"'):
+            raise SystemExit(f"check_existence: {where}: only flat [a, b] lists are read")
+        return [item.strip() for item in raw[1:-1].split(",") if item.strip()]
+    if raw[:1] in "{'|>&*!" or " #" in raw:
+        raise SystemExit(f"check_existence: {where}: unsupported YAML value {raw!r}")
+    return int(raw) if raw.isdigit() else {"true": True, "false": False}.get(raw, raw)
+
+
+def frontmatter(text: str, path: Path) -> dict:
+    parts = text.split("---", 2)
+    if not text.startswith("---") or len(parts) < 3:
+        raise SystemExit(f"check_existence: {path.name}: no front matter")
+    front = {}
+    for n, line in enumerate(parts[1].splitlines(), start=1):
+        if not line.strip():
+            continue
+        m = FRONT_LINE.match(line)
+        if not m:
+            raise SystemExit(f"check_existence: {path.name}:{n + 1}: not a flat `key: value` line")
+        front[m.group(1)] = scalar(m.group(2), f"{path.name}:{n + 1}")
+    return front
+
+
+def read_ledger(text: str) -> dict:
+    """The ledger is JSON (which is YAML too) under `#` comment lines."""
+    body = "\n".join(l for l in text.splitlines() if not l.lstrip().startswith("#"))
+    try:
+        return json.loads(body) if body.strip() else {}
+    except json.JSONDecodeError as exc:
+        raise SystemExit(f"check_existence: {LEDGER_REL} is not JSON under its comments ({exc})")
+
+
 def features(directory: Path = FEATURES) -> list[dict]:
     out = []
     for path in sorted(directory.glob("*.md")):
         if path.name == "README.md":
             continue
         text = path.read_text(encoding="utf-8")
-        front = yaml.safe_load(text.split("---", 2)[1])
+        front = frontmatter(text, path)
         opens = []
         for m in OPENS.finditer(text):
             opens += CODE.findall(m.group(1))
@@ -274,7 +318,7 @@ def trunk() -> tuple[dict | None, set[str]]:
                          f"cannot be judged — `git fetch origin main` (CI: fetch-depth: 0)")
     shown = subprocess.run(["git", "show", f"{TRUNK}:{LEDGER_REL}"], cwd=ROOT,
                            capture_output=True, text=True)
-    ledger = yaml.safe_load(shown.stdout) or {} if shown.returncode == 0 else None
+    ledger = read_ledger(shown.stdout) if shown.returncode == 0 else None
     listed = subprocess.run(["git", "ls-tree", "--name-only", f"{TRUNK}",
                              ".ai/repo/features/"], cwd=ROOT, capture_output=True, text=True)
     ids = {Path(p).stem for p in listed.stdout.split()
@@ -365,6 +409,26 @@ def self_test() -> int:
     expect("a removed feature with a reason passes", not judge(
         row(full()), {"removed": {"lost": "dead surface"}}, {}, {"planted", "lost"})[0])
 
+    def refused(fn) -> bool:
+        try:
+            fn()
+        except SystemExit:
+            return True
+        return False
+
+    here = Path("planted.md")
+    front = frontmatter('---\nid: x\ntitle: "A \\"q\\" t"\nrules: [a.b, c]\nweight: 3\n---\n', here)
+    expect("front matter: strings, lists and ints are read",
+           front == {"id": "x", "title": 'A "q" t', "rules": ["a.b", "c"], "weight": 3})
+    expect("front matter: a block scalar is refused",
+           refused(lambda: frontmatter("---\nsummary: |\n  x\n---\n", here)))
+    expect("front matter: a nested key is refused",
+           refused(lambda: frontmatter("---\nid: x\n  sub: y\n---\n", here)))
+    expect("ledger: JSON under comments is read",
+           read_ledger('# c\n{"baseline": []}\n') == {"baseline": []})
+    expect("ledger: block YAML is refused",
+           refused(lambda: read_ledger("baseline:\n  - {feature: a, column: b}\n")))
+
     specs = ["await page.goto('/live/')\n// await page.goto('/commented/')\n"
              "/* page.goto('/blocked/') */ const s = '// not a comment'; page.goto(`/tpl/`)"]
     routes = spec_routes(specs)
@@ -415,7 +479,7 @@ def main(argv: list[str]) -> int:
     if "--json" in argv:
         print(json.dumps({"columns": COLUMNS, "features": rows}, ensure_ascii=False, indent=2))
         return 0
-    ledger = yaml.safe_load(LEDGER.read_text(encoding="utf-8")) if LEDGER.is_file() else {}
+    ledger = read_ledger(LEDGER.read_text(encoding="utf-8")) if LEDGER.is_file() else {}
     trunk_ledger, trunk_ids = trunk()
     errors, notes = judge(rows, ledger or {}, trunk_ledger, trunk_ids)
     print(table(rows))
