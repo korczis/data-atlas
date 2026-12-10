@@ -24,7 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import build_api  # noqa: E402
 
-PROTOCOL = "2025-06-18"
+SUPPORTED = ("2025-06-18", "2025-03-26", "2024-11-05")  # newest first
 SERVER = {"name": "data-atlas", "version": build_api.VERSION}
 
 TOOLS = [
@@ -53,6 +53,24 @@ TOOLS = [
      "inputSchema": {"type": "object", "properties": {}},
      "_meta": {"features": ["access-classification"]}},
 ]
+
+
+STRING_ARGS = ("text", "country", "topic", "access", "data", "code")
+
+
+def check_arguments(name: str, args: dict) -> None:
+    """Refuse a wrong type with a message, before it reaches the data."""
+    schema = next(t for t in TOOLS if t["name"] == name)["inputSchema"]
+    for key in schema.get("required", []):
+        if key not in args:
+            raise ValueError(f"{name}: '{key}' is required")
+    for key, value in args.items():
+        if key not in schema["properties"]:
+            raise ValueError(f"{name}: unknown argument '{key}'")
+        if key in STRING_ARGS and not isinstance(value, str):
+            raise ValueError(f"{name}: '{key}' must be a string, got {type(value).__name__}")
+        if key == "limit" and (isinstance(value, bool) or not isinstance(value, int)):
+            raise ValueError(f"{name}: 'limit' must be an integer, got {type(value).__name__}")
 
 
 class Catalogue:
@@ -103,37 +121,55 @@ class Catalogue:
                 "type": sorted({s["type"] for s in self.sources})}
 
 
-def handle(cat: Catalogue, msg: dict) -> dict | None:
+def error(mid, code: int, message: str) -> dict:
+    return {"jsonrpc": "2.0", "id": mid, "error": {"code": code, "message": message}}
+
+
+def handle(cat: Catalogue, msg) -> dict | None:
+    if not isinstance(msg, dict):  # a batch array, a number, a string
+        return error(None, -32600, "invalid request: one JSON object per line")
     method, mid = msg.get("method"), msg.get("id")
     if mid is None:  # a notification (notifications/initialized) gets no answer
         return None
+    params = msg.get("params")
+    if params is not None and not isinstance(params, dict):
+        return error(mid, -32602, "invalid params: params must be an object")
+    params = params or {}
     if method == "initialize":
-        result = {"protocolVersion": PROTOCOL, "capabilities": {"tools": {}},
-                  "serverInfo": SERVER}
+        asked = params.get("protocolVersion")
+        result = {"protocolVersion": asked if asked in SUPPORTED else SUPPORTED[0],
+                  "capabilities": {"tools": {}}, "serverInfo": SERVER}
     elif method == "ping":
         result = {}
     elif method == "tools/list":
         result = {"tools": TOOLS}
     elif method == "tools/call":
-        params = msg.get("params") or {}
-        name, args = params.get("name"), params.get("arguments") or {}
-        if name not in {t["name"] for t in TOOLS}:
-            return {"jsonrpc": "2.0", "id": mid,
-                    "error": {"code": -32602, "message": f"unknown tool {name!r}"}}
+        name, args = params.get("name"), params.get("arguments")
+        if not isinstance(name, str) or name not in {t["name"] for t in TOOLS}:
+            return error(mid, -32602, f"unknown tool {name!r}")
+        if args is None:
+            args = {}
+        if not isinstance(args, dict):
+            return error(mid, -32602, "invalid params: arguments must be an object")
         try:
+            check_arguments(name, args)
             payload = getattr(cat, name)(**args)
             result = {"content": [{"type": "text",
                                    "text": json.dumps(payload, ensure_ascii=False)}],
                       "structuredContent": payload}
-        except (TypeError, ValueError) as err:
-            result = {"content": [{"type": "text", "text": str(err)}], "isError": True}
+        except Exception as err:  # a tool's failure is its answer, never the server's end
+            result = {"content": [{"type": "text", "text": f"{type(err).__name__}: {err}"}],
+                      "isError": True}
     else:
-        return {"jsonrpc": "2.0", "id": mid,
-                "error": {"code": -32601, "message": f"method not found: {method}"}}
+        return error(mid, -32601, f"method not found: {method}")
     return {"jsonrpc": "2.0", "id": mid, "result": result}
 
 
 def main() -> int:
+    # MCP stdio is UTF-8 whatever the locale says: a Latin-1 terminal must not
+    # turn 'Č' into an encode error that ends the session.
+    sys.stdin.reconfigure(encoding="utf-8")
+    sys.stdout.reconfigure(encoding="utf-8")
     cat = Catalogue()
     for line in sys.stdin:
         if not line.strip():
@@ -141,10 +177,13 @@ def main() -> int:
         try:
             msg = json.loads(line)
         except json.JSONDecodeError:
-            reply = {"jsonrpc": "2.0", "id": None,
-                     "error": {"code": -32700, "message": "parse error"}}
+            reply = error(None, -32700, "parse error")
         else:
-            reply = handle(cat, msg)
+            try:
+                reply = handle(cat, msg)
+            except Exception as err:  # the last line of defence: answer, do not die
+                mid = msg.get("id") if isinstance(msg, dict) else None
+                reply = error(mid, -32603, f"internal error: {type(err).__name__}: {err}")
         if reply is not None:
             sys.stdout.write(json.dumps(reply, ensure_ascii=False) + "\n")
             sys.stdout.flush()

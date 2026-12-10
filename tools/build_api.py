@@ -14,8 +14,9 @@ export, no database.
   api/v1/vocabularies.json       topic groups, topics, and the access/data/type values used
   api/v1/openapi.json            OpenAPI 3.1 describing the above
 
-The browsing columns of the CSV (visits, unique URLs, last visit) are left out:
-they describe the maintainer's history, not the source. Each operation carries
+The browsing columns of the CSV (visits, unique URLs, last visit, and `Zdroj`,
+whether a source came from history or bookmarks) are left out: they describe the
+maintainer's browsing, not the source. Each operation carries
 the ids of the features it serves as tags, which tools/check_existence.py reads
 for the matrix's `api` column.
 """
@@ -23,6 +24,7 @@ from __future__ import annotations
 
 import csv
 import json
+import shutil
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -35,7 +37,7 @@ FIELDS = {  # CSV header -> API key; anything not listed stays out
     "ID": "id", "Web": "name", "Doména": "domain", "URL": "url", "Popis": "description",
     "Kód": "country", "Země": "country_name", "Skupina": "group", "Téma": "topic_name",
     "Téma ID": "topic", "Typ": "type", "Přístup": "access", "Data": "data",
-    "Zdroj": "source", "Ověřeno": "verified",
+    "Ověřeno": "verified",
 }
 
 
@@ -117,6 +119,10 @@ def main() -> int:
     for s in sources:
         per_country[s["country"]].append(s)
 
+    # Only this directory: a removed country must not survive as a stale file.
+    if OUT.exists():
+        shutil.rmtree(OUT)
+
     write("sources.json", {"version": VERSION, "count": len(sources), "items": sources})
 
     places = []
@@ -125,7 +131,10 @@ def main() -> int:
             places.append({"code": c["code"], "name": c["name"], "scope": kind == "scopes",
                            "count": len(per_country.get(c["code"], []))})
     write("countries.json", {"version": VERSION, "count": len(places), "items": places})
-    for code, items in per_country.items():
+    # Every code countries.json lists gets its file, a zero-source one too: the
+    # OpenAPI promises `/countries/{code}.json` for any of them.
+    for code in sorted({p["code"] for p in places} | set(per_country)):
+        items = per_country.get(code, [])
         write(f"countries/{code}.json", {"version": VERSION, "code": code,
                                          "count": len(items), "items": items})
 
@@ -146,8 +155,9 @@ def main() -> int:
         "type": sorted({s["type"] for s in sources}),
     })
     write("openapi.json", openapi(homepage))
+    files = len(list((OUT / "countries").glob("*.json")))
     print(f"build_api: dist/api/{VERSION}/ — {len(sources)} sources, "
-          f"{len(per_country)} country files, OpenAPI")
+          f"{files} country files, OpenAPI")
     return 0
 
 
