@@ -126,6 +126,7 @@ test: _deps build
     node tests/meta.mjs
     node tests/flowbite.mjs
     node tests/places.mjs
+    python3 tests/done_test.py
 
 # Repository conventions: UI templates (docs/UI-RULES.md), the classes Flowbite
 # adds at runtime, Markdown references, and that `check` is still the whole gate

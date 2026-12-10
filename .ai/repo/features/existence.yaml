@@ -22,7 +22,6 @@ baseline:
   - {feature: link-verification, column: production}
   - {feature: link-verification, column: api}
   - {feature: link-verification, column: mcp}
-  - {feature: production-verification, column: tests}
   - {feature: production-verification, column: site}
   - {feature: production-verification, column: production}
   - {feature: production-verification, column: api}
