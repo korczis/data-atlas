@@ -88,8 +88,21 @@ def ignored(paths: list[str]) -> set[str]:
     return {line for line in out.stdout.splitlines() if line}
 
 
+# Vendored Markdown: installed here, not authored here. `majordomus rules vendor
+# update` overwrites the tree wholesale, and its text describes the Majordomus
+# repository it came from, so a path it names is that repository's and cannot be
+# fixed in this one. Majordomus exempts the same tree from its own context checks
+# (`exempt` in .ai/repo/rules/README.md). Every run names what it skipped.
+VENDORED = (".ai/repo/rules/vendor/",)
+
+
 def markdown_files(paths: set[str]) -> list[Path]:
-    return sorted(ROOT / p for p in paths if p.endswith(".md"))
+    return sorted(ROOT / p for p in paths
+                  if p.endswith(".md") and not p.startswith(VENDORED))
+
+
+def vendored_files(paths: set[str]) -> list[str]:
+    return sorted(p for p in paths if p.endswith(".md") and p.startswith(VENDORED))
 
 
 def justfile_recipe_mentions(known: set[str]) -> list[str]:
@@ -154,6 +167,7 @@ def main() -> int:
     known = recipes()
     in_git = git_paths()
     files = markdown_files(in_git)
+    skipped = vendored_files(in_git)
     errors: list[str] = []
     unknown: list[tuple[str, str]] = []
 
@@ -217,6 +231,9 @@ def main() -> int:
 
     for e in sorted(set(errors)):
         print(f"  {e}", file=sys.stderr)
+    if skipped:
+        print(f"check_docs: skipped {len(skipped)} vendored Markdown file(s) under "
+              f"{', '.join(VENDORED)} (not authored here)", file=sys.stderr)
 
     if errors:
         print(f"check_docs: {len(set(errors))} problem(s) across {len(files)} Markdown files",

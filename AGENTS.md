@@ -237,6 +237,36 @@ from the other. See [`docs/database/README.md`](docs/database/README.md).
 4. Documentation that described the old behaviour now describes the new one, and
    no count was typed in by hand.
 5. If catalogue URLs changed, `just links --changed` passes.
+6. After the landing, `just done` exits 0: the commit is on main, production's
+   `revision.txt` names a build containing it, and the "Verify production" job of
+   `.github/workflows/pages.yml` (`just e2e-production`) passed on that build.
+   A green pull request is not done.
+
+## Supervision (Majordomus)
+
+The repository is supervised by [Majordomus](https://majordomus.dev); the region at
+the end of this file is generated from `.ai/repo/policy.yaml` by `majordomus update`
+and is never edited by hand. The invariants above are also project rules under
+`.ai/repo/rules/project/`, one file each, citing the section they come from; this
+file stays the long-form explanation, and a change to one changes the other.
+
+- **Hooks.** `.githooks/pre-commit` runs `git diff --cached --check`,
+  `majordomus worktree guard` and `majordomus doctor`; `.githooks/pre-push` runs
+  `majordomus finish --check`. `just install` wires them: the npm `prepare` script
+  sets `core.hooksPath`. `majordomus doctor` fails when a declared hook is not wired.
+- **CI.** The `supervision` job of both workflows runs `majordomus doctor` on a pinned
+  release, and the Pages deploy needs it next to `just check`. The jobs are declared in
+  `.ai/repo/ci/gates.yaml`; a job added to a workflow is added there too.
+- **Finish.** `publication_current` is in the policy's `finish_requires`, so
+  `majordomus finish --outcome completed` runs the at-finish gate `tools/done.py`
+  live and is refused until production serves and has verified the head.
+- **Production.** Every push to main deploys (no path filter, or a docs-only commit
+  would never be served). `just e2e-production` runs the same Playwright specs against
+  the deployed site through `tests/e2e/production-proxy.mjs`, which answers on the
+  local port with the bytes production serves, so the specs' absolute paths work under
+  the `/data-atlas/` prefix. Both read the site URL from `homepage` in `package.json`.
+- **Worktrees.** Feature branches live at `../gis-catalog-wt/<branch>`;
+  `majordomus worktree create <branch>` makes one.
 
 ## Flowbite reference
 
@@ -246,3 +276,47 @@ here). Copy open-source component markup from
 [`llms.txt`](https://raw.githubusercontent.com/themesberg/flowbite/refs/heads/main/llms.txt)
 or [`llms-full.txt`](https://raw.githubusercontent.com/themesberg/flowbite/refs/heads/main/llms-full.txt),
 not from memory — the class names move between versions.
+
+<!-- majordomus:begin 4fe564d9100b 294efe4fb028e737 -->
+# AGENTS.md
+
+This file is a bootstrap, not the rulebook. Read `README.md` for what this
+repository is. The provider-neutral AI context and governance layer lives under
+[`.ai/`](.ai/), and everything normative is there.
+
+Before substantive planning, implementation, review or repository mutation:
+
+1. read [`.ai/README.md`](.ai/README.md) and follow its discovery protocol,
+2. load the effective rules under `.ai/repo/rules/` and resolve their dependencies,
+3. load only the skills, workflows and knowledge the task is about,
+4. never load `.ai/local/` implicitly; it is this checkout's own state and not context.
+
+This repository is supervised by Majordomus. Run `majordomus context` before working,
+take the task lifecycle from `.ai/repo/workflows/task-lifecycle.md`, and expect `check`
+and `finish` to refuse work outside the task's scope. The default profile is
+`implementation`; the checkpoint interval it sets is `15m`.
+
+Before working under a path, run `majordomus context resolve <path>` (or read the
+`README.md` chain from `.ai/` down to that directory): each document adds to its
+ancestors and the nearest one does not replace them. A provider's own nested-file
+loading is an optimisation; the Majordomus resolution is what applies.
+
+A capability you add or change has use cases: run `majordomus usecase impact` and the
+scenarios it names, and close a coverage gap (`majordomus usecase coverage`) with a use
+case that executes, per `.ai/repo/workflows/use-cases.md`; `finish` refuses a required
+gap.
+
+Linked git worktrees of this repository live at `<repository>-wt/<branch>` — the primary
+checkout's sibling named with `-wt`, then the branch name with its hierarchy kept — derived
+from git and never chosen or registered; the primary checkout hosts the trunk. Before
+implementing, run `majordomus worktree` to see which branch and worktree you are in and
+whether that is where the branch belongs; start new work with `majordomus worktree create
+<branch>` and continue in the path it prints; bring a misplaced worktree home with
+`majordomus worktree migrate` rather than continuing where you are. `majordomus worktree
+guard` refuses a feature branch committed elsewhere wherever the pre-commit hook asks it;
+the policy's `enforcement` says whether it does, and `majordomus doctor` proves the wiring.
+
+A `.majordomus/` directory, if one exists, is an optional installation of the tool and not
+repository context. Do not duplicate shared rules into this file: it is generated, and a
+rule that exists here and nowhere else is a bug.
+<!-- majordomus:end -->

@@ -1,0 +1,32 @@
+# The CI model: every gate the workflows run, and the one `majordomus finish` asks live.
+# A job in .github/workflows/ with no line here, or a line here with no job, is a defect.
+version: 1
+gates:
+  # ci.yml (branches, pull requests) and pages.yml (main, before the deploy): the same
+  # recipe, so the two cannot drift. Followed by the generated-file diff.
+  - id: check
+    job: check
+    runs: just check
+    always: true
+  - id: doctor
+    job: supervision
+    runs: majordomus doctor
+    always: true
+  # pages.yml, after the deploy: production serves the commit (revision.txt), then the e2e
+  # suite runs against it in real Chrome.
+  - id: verify-production
+    job: verify
+    runs: just e2e-production
+    summary: production serves the pushed commit and the e2e suite passes against it
+  # Asked by `majordomus finish`, not by CI: before a landing there is nothing served to judge.
+  # rule fleet.done-means-deployed-and-verified
+  - id: done
+    job: verify
+    at-finish: true
+    network: true
+    runs: python3 tools/done.py
+    summary: the head is on main, production serves a build containing it, and Verify production passed on that build
+classes:
+  - id: everything
+    paths: ['**']
+    gates: full
