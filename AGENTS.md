@@ -268,6 +268,12 @@ file stays the long-form explanation, and a change to one changes the other.
   the deployed site through `tests/e2e/production-proxy.mjs`, which answers on the
   local port with the bytes production serves, so the specs' absolute paths work under
   the `/data-atlas/` prefix. Both read the site URL from `homepage` in `package.json`.
+- **Existence matrix.** The product's features are records under `.ai/repo/features/`
+  (`feature/v1`). `tools/check_existence.py`, run by `just lint`, derives every feature
+  against tests, docs, rule, site, production, API and MCP from the repository and the
+  build, and fails on a gap that `.ai/repo/features/existence.yaml` neither excuses nor
+  baselines, or on a baseline entry that is no longer a gap: the baseline only shrinks
+  (rule `fleet.capability-exists-on-every-surface`).
 - **Worktrees.** Feature branches live at `../gis-catalog-wt/<branch>`;
   `majordomus worktree create <branch>` makes one.
 

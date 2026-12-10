@@ -135,6 +135,8 @@ lint: build
     python3 tools/check_runtime_classes.py
     python3 tools/check_docs.py
     python3 tools/check_gate.py
+    python3 tools/check_existence.py --self-test
+    python3 tools/check_existence.py
 
 # Check the curated data: schema, duplicates, description quality
 [group('test')]

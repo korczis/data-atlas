@@ -1,0 +1,34 @@
+# The existence matrix's ledger (tools/check_existence.py, rule
+# fleet.capability-exists-on-every-surface). Cells are derived, never typed here.
+#
+# not_applicable: <feature>: {<column>: <why the surface does not apply>}
+# baseline: the gaps known when the gate was introduced (2026-12-10). The gate fails on
+# any gap not listed here and on any entry that is no longer a gap: paying a gap removes
+# its line in the same change, so this list only shrinks. Each remaining gap is backlog.
+not_applicable: {}
+baseline:
+  - {feature: access-classification, column: api}
+  - {feature: access-classification, column: mcp}
+  - {feature: artifact, column: api}
+  - {feature: artifact, column: mcp}
+  - {feature: catalogue, column: api}
+  - {feature: catalogue, column: mcp}
+  - {feature: country-pages, column: api}
+  - {feature: country-pages, column: mcp}
+  - {feature: coverage-matrix, column: api}
+  - {feature: coverage-matrix, column: mcp}
+  - {feature: link-verification, column: tests}
+  - {feature: link-verification, column: site}
+  - {feature: link-verification, column: production}
+  - {feature: link-verification, column: api}
+  - {feature: link-verification, column: mcp}
+  - {feature: production-verification, column: tests}
+  - {feature: production-verification, column: site}
+  - {feature: production-verification, column: production}
+  - {feature: production-verification, column: api}
+  - {feature: production-verification, column: mcp}
+  - {feature: warehouse, column: tests}
+  - {feature: warehouse, column: site}
+  - {feature: warehouse, column: production}
+  - {feature: warehouse, column: api}
+  - {feature: warehouse, column: mcp}
