@@ -23,8 +23,8 @@ verification:
     - no_open_blockers
     - note_present
     # rule fleet.done-means-deployed-and-verified: the at-finish gate `done` in
-    # .ai/repo/ci/gates.yaml (tools/done.py) — on main, served by
-    # https://korczis.github.io/data-atlas/ (revision.txt), Verify production passed on it
+    # .ai/repo/ci/gates.yaml (tools/done.py) — on main, served by the live GitHub Pages
+    # deployment of https://korczis.github.io/data-atlas/, Verify production passed on it
     - publication_current
   # A push whose tree is not the tree the branch's last finished task verified, as the
   # pre-push `finish --check` finds it: off, info, warning (absent) or error, which refuses.

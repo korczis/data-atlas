@@ -237,8 +237,8 @@ from the other. See [`docs/database/README.md`](docs/database/README.md).
 4. Documentation that described the old behaviour now describes the new one, and
    no count was typed in by hand.
 5. If catalogue URLs changed, `just links --changed` passes.
-6. After the landing, `just done` exits 0: the commit is on main, production's
-   `revision.txt` names a build containing it, and the "Verify production" job of
+6. After the landing, `just done` exits 0: the commit is on main, the live Pages
+   deployment is of a commit containing it, and the "Verify production" job of
    `.github/workflows/pages.yml` (`just e2e-production`) passed on that build.
    A green pull request is not done.
 
@@ -261,7 +261,10 @@ file stays the long-form explanation, and a change to one changes the other.
   `majordomus finish --outcome completed` runs the at-finish gate `tools/done.py`
   live and is refused until production serves and has verified the head.
 - **Production.** Every push to main deploys (no path filter, or a docs-only commit
-  would never be served). `just e2e-production` runs the same Playwright specs against
+  would never be served). The build stamps `revision.txt` and a per-commit
+  `revision/<sha>.txt`; Verify production waits on the latter, because the Pages CDN
+  ignores query strings and only a path nobody asked for before the deploy cannot answer
+  from its cache. `tools/done.py` reads the served commit from the deployments API instead. `just e2e-production` runs the same Playwright specs against
   the deployed site through `tests/e2e/production-proxy.mjs`, which answers on the
   local port with the bytes production serves, so the specs' absolute paths work under
   the `/data-atlas/` prefix. Both read the site URL from `homepage` in `package.json`.

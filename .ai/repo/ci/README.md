@@ -23,6 +23,6 @@ The repository's own checks are listed once, in the `check` recipe of the `justf
 model names the job that runs it, not a copy of the list (rule `project.check-is-the-whole-gate`).
 
 The `done` gate is `at-finish`: `majordomus finish --outcome completed` runs `tools/done.py`
-for the task's head and is refused unless the head is on main, production's `revision.txt`
-names a build containing it, and the "Verify production" job passed on that build
+for the task's head and is refused unless the head is on main, the live Pages deployment is
+of a commit containing it, and the "Verify production" job passed on that build
 (rule `fleet.done-means-deployed-and-verified`). `just done` asks the same question by hand.

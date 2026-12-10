@@ -65,10 +65,15 @@ jobs:
           git diff --exit-code docs/CATALOG.md docs/COVERAGE.md \
             || { echo "::error::docs/ neodpovídá data/catalog.csv — spusť 'just docs' a commitni výsledek"; exit 1; }
 
-      # Produkce říká, který commit servíruje: Verify production na něj čeká
-      # a `just done` z něj čte, zda je práce nasazená.
+      # Produkce říká, který commit servíruje. revision.txt je pro čtenáře;
+      # revision/<sha>.txt je pro Verify production: CDN Pages ignoruje query
+      # string, takže `?x=` nic neobchází, a jen cesta, na kterou se před
+      # nasazením nikdo neptal, nemůže vrátit odpověď z cache.
       - name: Razítko revize
-        run: printf '%s\n' "$GITHUB_SHA" > dist/revision.txt
+        run: |
+          printf '%s\n' "$GITHUB_SHA" > dist/revision.txt
+          mkdir -p dist/revision
+          printf '%s\n' "$GITHUB_SHA" > "dist/revision/$GITHUB_SHA.txt"
 
       - uses: actions/configure-pages@v6
       # include-hidden-files, protože v5 nově vylučuje všechny tečkové soubory
@@ -115,8 +120,11 @@ jobs:
         uses: actions/deploy-pages@v5
 
   # Týž e2e balík, který prošel před nasazením, teď proti produkci: nejdřív se počká,
-  # až produkce servíruje právě tenhle commit, pak se proklikne v opravdovém Chrome
-  # (tests/e2e/production-proxy.mjs). Jméno jobu čte tools/done.py — neměnit.
+  # až produkce servíruje právě tenhle commit (per-commit soubor; na revision.txt se
+  # nečeká, CDN ho může držet z dřívějška i přes deset minut), pak se proklikne v opravdovém Chrome
+  # (tests/e2e/production-proxy.mjs). Mez: stránky jdou přes týž CDN, a kdyby
+  # okraj držel starou stránku déle než razítko, test by viděl předchozí build.
+  # Jméno jobu čte tools/done.py — neměnit.
   verify:
     name: Verify production
     needs: deploy
@@ -151,7 +159,7 @@ jobs:
         run: |
           base=$(node -p "require('./package.json').homepage.replace(/\/?$/, '/')")
           for attempt in $(seq 1 40); do
-            if curl -fsS "${base}revision.txt?nocache=${GITHUB_SHA}" | grep -qx "$GITHUB_SHA"; then
+            if curl -fsS "${base}revision/${GITHUB_SHA}.txt" | grep -qx "$GITHUB_SHA"; then
               echo "production serves $GITHUB_SHA"; exit 0
             fi
             sleep 15

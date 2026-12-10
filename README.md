@@ -93,7 +93,8 @@ Repozitář je pod dohledem [Majordomus](https://majordomus.dev): vrstva
 [`.ai/`](.ai/README.md) nese pravidla (`.ai/repo/rules/project/`), politiku
 a model CI (`.ai/repo/ci/gates.yaml`). Hooky v `.githooks/` zapne `just install`
 (npm `prepare` nastaví `core.hooksPath`). Hotové je až to, co je v `main`,
-produkce to servíruje (`revision.txt`) a job Verify production na tom prošel —
+produkce to servíruje (živé nasazení Pages, razítko `revision.txt`) a job Verify
+production na tom prošel —
 `majordomus finish` se na to ptá přes `just done`.
 
 ### Datový řetěz

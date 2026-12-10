@@ -20,6 +20,13 @@ const ORIGIN = new URL(JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 
 const PORT = Number(process.env.E2E_PORT || 8123)
 
 const server = http.createServer(async (req, res) => {
+  // Only paths under the site: `..` or a leading `//` would resolve above the prefix
+  // and measure another site. Browsers normalise both away; a raw client gets a 400.
+  if (req.url.startsWith('//') || /(^|\/)\.\.?(\/|$|\?)/.test(req.url.split('?')[0] + '/')) {
+    res.writeHead(400, { 'content-type': 'text/plain' })
+    res.end(`production-proxy: refused a path outside the site: ${req.url}\n`)
+    return
+  }
   const target = new URL(req.url.replace(/^\//, ''), ORIGIN)
   try {
     const upstream = await fetch(target, { redirect: 'manual', cache: 'no-store' })
@@ -29,7 +36,8 @@ const server = http.createServer(async (req, res) => {
     const location = upstream.headers.get('location')
     if (location) {
       const to = new URL(location, target)
-      headers.location = to.href.startsWith(ORIGIN.href)
+      const site = ORIGIN.href.replace(/\/$/, '')
+      headers.location = to.href === site || to.href.startsWith(ORIGIN.href)
         ? '/' + to.href.slice(ORIGIN.href.length)
         : to.href
     }

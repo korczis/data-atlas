@@ -7,4 +7,10 @@ if ! command -v majordomus >/dev/null 2>&1; then
   echo "pre-push: majordomus is required (https://majordomus.dev/install.sh)" >&2
   exit 1
 fi
-majordomus finish --check </dev/null || exit $?
+# git hands the refs being pushed on stdin; finish judges those commits, not HEAD.
+pushed=""
+while read -r _local_ref local_sha _remote_ref _remote_sha; do
+  [[ "$local_sha" =~ ^0+$ ]] && continue   # a deletion publishes nothing
+  pushed="$pushed $local_sha"
+done
+MAJORDOMUS_PUSHED="${pushed# }" majordomus finish --check </dev/null || exit $?
