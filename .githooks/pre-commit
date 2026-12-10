@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Majordomus governance on every commit (.ai/repo/policy.yaml, enforcement). Wired by
+# `git config core.hooksPath .githooks`, which `npm install` sets (package.json, prepare).
+set -euo pipefail
+if ! command -v majordomus >/dev/null 2>&1; then
+  echo "pre-commit: majordomus is required (https://majordomus.dev/install.sh)" >&2
+  exit 1
+fi
+git diff --cached --check || exit $?
+majordomus worktree guard || exit $?
+MAJORDOMUS_DOCTOR_CONTEXT=commit majordomus doctor || exit $?

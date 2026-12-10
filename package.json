@@ -11,6 +11,7 @@
   "author": "Tomáš Korčák",
   "license": "MIT",
   "scripts": {
+    "prepare": "git config core.hooksPath .githooks 2>/dev/null || true",
     "build": "just build",
     "test": "just test",
     "lint": "just lint",

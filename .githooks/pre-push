@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# The finish contract before anything leaves this machine (.ai/repo/policy.yaml,
+# enforcement). `just check` is CI's gate and runs there on every push; it is not repeated
+# here because it needs Chrome and takes minutes.
+set -euo pipefail
+if ! command -v majordomus >/dev/null 2>&1; then
+  echo "pre-push: majordomus is required (https://majordomus.dev/install.sh)" >&2
+  exit 1
+fi
+majordomus finish --check </dev/null || exit $?
