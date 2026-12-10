@@ -280,7 +280,7 @@ here). Copy open-source component markup from
 or [`llms-full.txt`](https://raw.githubusercontent.com/themesberg/flowbite/refs/heads/main/llms-full.txt),
 not from memory — the class names move between versions.
 
-<!-- majordomus:begin 4fe564d9100b 294efe4fb028e737 -->
+<!-- majordomus:begin 01b09cf34834 294efe4fb028e737 -->
 # AGENTS.md
 
 This file is a bootstrap, not the rulebook. Read `README.md` for what this
