@@ -4,12 +4,12 @@ id: catalogue
 kind: feature
 title: "The catalogue of EU public data sources"
 headline: "Katalog - geodata, open data, registers and OSINT/due-diligence sources of the EU, searchable and filterable by country, topic, access and data mode, every row leading to the source."
-summary: "tools/build_catalog.py compiles data/sources/*.json into data/catalog.csv and tools/build_page.py renders it into dist/index.html, a single offline page whose Alpine component filters it with the state in the URL hash."
+summary: "tools/build_catalog.py compiles data/sources/*.json into data/catalog.csv and tools/build_page.py renders it with src/template.html into dist/index.html, a single offline page whose Alpine component filters it with the state in the URL hash."
 status: stable
 weight: 10
 featured: true
 rules: [project.generated-files-come-from-source, project.never-hard-code-a-count, project.nothing-fetched-from-a-remote-host, project.flowbite-binds-through-alpine]
-docs: [docs/DATA-MODEL.md, docs/UI-RULES.md, docs/CATALOG.md]
+docs: [docs/DATA-MODEL.md, docs/UI-RULES.md, AGENTS.md]
 related: [coverage-matrix, country-pages, access-classification]
 ---
 

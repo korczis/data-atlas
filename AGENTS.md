@@ -277,10 +277,12 @@ file stays the long-form explanation, and a change to one changes the other.
   `tests/mcp.mjs` starts it as a client does and calls every tool it lists.
 - **Existence matrix.** The product's features are records under `.ai/repo/features/`
   (`feature/v1`). `tools/check_existence.py`, run by `just lint`, derives every feature
-  against tests, docs, rule, site, production, API and MCP from the repository and the
-  build, and fails on a gap that `.ai/repo/features/existence.yaml` neither excuses nor
-  baselines, or on a baseline entry that is no longer a gap: the baseline only shrinks
-  (rule `fleet.capability-exists-on-every-surface`).
+  against tests, docs, rule, site, production, API and MCP from live code (comments never
+  count), the documents, the rule tree, the build and `pages.yml`. It fails on a gap that
+  `.ai/repo/features/existence.yaml` neither excuses nor baselines, on a stale baseline
+  entry or reason, and — read against `origin/main`, so CI checks out with full history —
+  on a baseline entry the trunk lacks or a feature dropped without a `removed` reason: the
+  baseline only shrinks (rule `fleet.capability-exists-on-every-surface`).
 - **Worktrees.** Feature branches live at `../gis-catalog-wt/<branch>`;
   `majordomus worktree create <branch>` makes one.
 

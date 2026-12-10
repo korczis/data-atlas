@@ -9,7 +9,7 @@ status: stable
 weight: 80
 featured: false
 rules: [fleet.done-means-deployed-and-verified, project.no-silent-green-gates]
-docs: [docs/UI-RULES.md]
+docs: [AGENTS.md]
 related: [catalogue]
 ---
 
