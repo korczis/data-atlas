@@ -10,6 +10,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        # tools/check_existence.py reads origin/main's ledger: the baseline only shrinks.
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-node@v7
         with:

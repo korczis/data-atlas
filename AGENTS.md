@@ -268,6 +268,21 @@ file stays the long-form explanation, and a change to one changes the other.
   the deployed site through `tests/e2e/production-proxy.mjs`, which answers on the
   local port with the bytes production serves, so the specs' absolute paths work under
   the `/data-atlas/` prefix. Both read the site URL from `homepage` in `package.json`.
+- **JSON API.** `tools/build_api.py`, run by `just build`, writes `dist/api/v1/` (sources,
+  countries, per-country files, coverage, vocabularies) and its OpenAPI document from the
+  same committed data the page uses, leaving out the browsing columns; `tests/api.mjs`
+  re-derives it from the CSV. Each operation is tagged with the features it serves.
+- **MCP.** `tools/mcp_server.py` (`just mcp`) serves the same catalogue over stdio MCP
+  with no dependency beyond Python, reusing `tools/build_api.py`'s loader;
+  `tests/mcp.mjs` starts it as a client does and calls every tool it lists.
+- **Existence matrix.** The product's features are records under `.ai/repo/features/`
+  (`feature/v1`). `tools/check_existence.py`, run by `just lint`, derives every feature
+  against tests, docs, rule, site, production, API and MCP from live code (comments never
+  count), the documents, the rule tree, the build and `pages.yml`. It fails on a gap that
+  `.ai/repo/features/existence.yaml` neither excuses nor baselines, on a stale baseline
+  entry or reason, and — read against `origin/main`, so CI checks out with full history —
+  on a baseline entry the trunk lacks or a feature dropped without a `removed` reason: the
+  baseline only shrinks (rule `fleet.capability-exists-on-every-surface`).
 - **Worktrees.** Feature branches live at `../gis-catalog-wt/<branch>`;
   `majordomus worktree create <branch>` makes one.
 

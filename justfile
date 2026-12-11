@@ -95,6 +95,12 @@ catalog:
 build: _deps
     python3 tools/build_page.py
     python3 tools/build_places.py
+    python3 tools/build_api.py
+
+# The catalogue over MCP on stdin/stdout, for agents (no build, no network)
+[group('build')]
+mcp:
+    python3 tools/mcp_server.py
 
 # Generate docs/CATALOG.md and docs/COVERAGE.md from data/catalog.csv
 [group('build')]
@@ -126,6 +132,10 @@ test: _deps build
     node tests/meta.mjs
     node tests/flowbite.mjs
     node tests/places.mjs
+    node tests/api.mjs
+    node tests/mcp.mjs
+    python3 tests/done_test.py
+    python3 tests/links_test.py
 
 # Repository conventions: UI templates (docs/UI-RULES.md), the classes Flowbite
 # adds at runtime, Markdown references, and that `check` is still the whole gate
@@ -135,6 +145,8 @@ lint: build
     python3 tools/check_runtime_classes.py
     python3 tools/check_docs.py
     python3 tools/check_gate.py
+    python3 tools/check_existence.py --self-test
+    python3 tools/check_existence.py
 
 # Check the curated data: schema, duplicates, description quality
 [group('test')]
