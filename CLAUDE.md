@@ -105,7 +105,7 @@ Do not claim a rule is enforced unless you have seen the code that enforces it.
 - Commit `dist/`, `.cache/`, or anything derived from a browser profile beyond
   `data/provenance.csv` and `data/longlist.csv`.
 
-<!-- majordomus:begin 4fe564d9100b f2d9a1017395dba3 -->
+<!-- majordomus:begin 01b09cf34834 f2d9a1017395dba3 -->
 # CLAUDE.md
 
 Claude Code bootstrap. The repository's provider-neutral AI context lives under
