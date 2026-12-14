@@ -110,13 +110,19 @@ def verified(repo: str, sha: str) -> None:
         raise Verdict(NOT_YET, f'"{VERIFY_JOB}" did not pass on {sha[:12]} ({seen})')
 
 
-def judge(head: str) -> str:
-    # FETCH_HEAD, not origin/main: a narrowed refspec leaves the tracking ref stale.
+def fetch_trunk() -> str:
+    """Fetch main and return its commit. FETCH_HEAD, not origin/main: a narrowed
+    refspec leaves the tracking ref stale. Done before the argument is resolved,
+    so a commit that landed after this clone's last fetch is found, not refused."""
     if git("fetch", "--quiet", "origin", TRUNK).returncode != 0:
         raise Verdict(CANNOT_TELL, f"git fetch origin {TRUNK} failed")
     trunk = git("rev-parse", "FETCH_HEAD").stdout.strip()
     if not SHA.match(trunk):
         raise Verdict(CANNOT_TELL, "git fetch left no FETCH_HEAD")
+    return trunk
+
+
+def judge(head: str, trunk: str) -> str:
     if not is_ancestor(head, trunk):
         raise Verdict(NOT_YET, f"{head[:12]} is not on origin/{TRUNK} ({trunk[:12]})")
     repo = repository()
@@ -135,13 +141,13 @@ def judge(head: str) -> str:
 
 def main(argv: list[str]) -> int:
     ref = argv[1] if len(argv) > 1 else "HEAD"
-    out = git("rev-parse", "--verify", f"{ref}^{{commit}}")
-    if out.returncode != 0:
-        print(f"done: cannot tell: {ref!r} is not a commit", file=sys.stderr)
-        return CANNOT_TELL
-    head = out.stdout.strip()
     try:
-        sha = judge(head)
+        trunk = fetch_trunk()
+        out = git("rev-parse", "--verify", f"{ref}^{{commit}}")
+        if out.returncode != 0:
+            raise Verdict(CANNOT_TELL, f"{ref!r} is not a commit, even after a fetch")
+        head = out.stdout.strip()
+        sha = judge(head, trunk)
     except Verdict as v:
         word = "not yet" if v.code == NOT_YET else "cannot tell"
         print(f"done: {word}: {v}", file=sys.stderr)
