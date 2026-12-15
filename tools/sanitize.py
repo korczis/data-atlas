@@ -2,18 +2,20 @@
 """Vyčistí syrový long list do podoby, kterou lze zveřejnit.
 
 Syrový výstup ze `scan.py` je výřez osobní historie prohlížení. Než se dostane
-do veřejného repozitáře, musí z něj pryč tři skupiny:
+do veřejného repozitáře, musí z něj pryč čtyři skupiny:
 
   1. INFRASTRUKTURA — interní hostnames, privátní/VPN IP adresy, tunely.
      Zveřejnit je znamená vystavit topologii vlastní sítě.
   2. OSOBNÍ / CITLIVÉ — zdravotnictví, identita, datové schránky, bankovnictví.
   3. ŠUM — e-shopy, zpravodajství, zábava. S geodaty nemá nic společného;
      do katalogu se to dostalo jen kvůli širokému keyword filtru.
+  4. NDA — cokoli, co jmenuje klienta pod smlouvou o mlčenlivosti, a to
+     v doméně, titulku i adrese. Vyřazené se jen počítají, nikdy nevypisují.
 
 Skript je záměrně allowlist-first: co neprojde `RELEVANT`, vypadne. Je lepší
 zahodit hraniční kandidáty než omylem publikovat něco osobního.
 """
-import argparse, csv, re, sys
+import argparse, csv, os, re, sys, unicodedata
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 
@@ -89,6 +91,44 @@ def private_host_pattern():
     return re.compile("|".join(pats), re.I) if pats else None
 
 
+# ── 4. jména pod NDA ──────────────────────────────────────────────────────────
+# Klient pod smlouvou o mlčenlivosti se ve veřejném repozitáři nesmí objevit
+# v žádné podobě: ani doménou, ani titulkem, ani adresou. Jména proto nejsou
+# tady ani nikde jinde v repozitáři. Čtou se ze seznamu vlastníka mimo něj:
+# z proměnné NDA_DENYLIST (jméno na řádek), jinak z NDA_FILE. `#` uvozuje
+# komentář. Hledá se celé slovo bez ohledu na velikost písmen a diakritiku,
+# takže kratší jméno uvnitř delšího českého slova řádek nevyřadí.
+NDA_FILE = Path.home() / ".config" / "korczis-hub" / "nda-denylist.txt"
+
+
+def nda_names() -> list[str] | None:
+    """Jména pod NDA, nebo None, když seznam není k dispozici."""
+    text = os.environ.get("NDA_DENYLIST")
+    if text is None:
+        if not NDA_FILE.exists():
+            return None
+        text = NDA_FILE.read_text(encoding="utf-8")
+    names = {ln.split("#", 1)[0].strip() for ln in text.splitlines()}
+    return sorted((n for n in names if len(n) >= 2), key=len, reverse=True)
+
+
+def strip_marks(text: str) -> str:
+    return "".join(c for c in unicodedata.normalize("NFD", text)
+                   if not unicodedata.combining(c))
+
+
+def nda_pattern(names: list[str]):
+    """Celé slovo: před ani za jménem nesmí stát písmeno nebo číslice."""
+    if not names:
+        return None
+    alts = "|".join(re.escape(strip_marks(n)) for n in names)
+    return re.compile(rf"(?<![^\W_])(?:{alts})(?![^\W_])", re.I)
+
+
+def names_any(pattern, text: str) -> bool:
+    return bool(pattern.search(text) or pattern.search(strip_marks(text)))
+
+
 # ── 2. osobní / citlivé ───────────────────────────────────────────────────────
 SENSITIVE = re.compile(r"""
       erpid\.cz            # eRecept — zdravotnictví
@@ -120,11 +160,12 @@ RELEVANT = re.compile(r"""
     # Vlastní veřejné projekty autora katalogu. Stojí tu schválně: bez nich by
     # allowlist tyhle domény zahodil jako šum, přestože jsou to geo/OSINT
     # projekty a v katalogu mají kurátorovaný záznam. Ověřeno 2026-08-30, že
-    # všechny tři odpovídají veřejně HTTP 200 — nejde tedy o hostnames vlastní
+    # oba odpovídají veřejně HTTP 200 — nejde tedy o hostnames vlastní
     # sítě, na které míří zákaz o šedesát řádků výš. Ten platí pro denylist:
     # tam konkrétní jméno prozrazuje topologii a patří do config/private-hosts.txt.
-    # Tady konkrétní jméno jen říká „tohle propusť", což nic neprozrazuje.
-    | progresus | vomaste | situacni-radar
+    # Jméno tady se ale zveřejní stejně jako cokoli jiného v repozitáři, takže
+    # sem nikdy nepatří jméno klienta pod NDA; to se řídí NDA_FILE výše.
+    | vomaste | situacni-radar
 """, re.I | re.X)
 
 
@@ -135,6 +176,9 @@ def main() -> int:
     # zveřejněného long listu. Mlčky publikovat je horší než nespustit se.
     ap.add_argument("--no-private-hosts", action="store_true",
                     help="run without config/private-hosts.txt (generic rules only)")
+    # Totéž pro jména pod NDA: bez seznamu by prošlo, co jmenuje klienta.
+    ap.add_argument("--no-nda-denylist", action="store_true",
+                    help="run without the owner's NDA denylist (NDA_DENYLIST or NDA_FILE)")
     args = ap.parse_args()
 
     if not RAW.exists():
@@ -155,12 +199,21 @@ def main() -> int:
               f"--no-private-hosts to run with the generic rules only.",
               file=sys.stderr)
         return 1
-    kept, dropped = [], {"infrastruktura": [], "citlivé": [], "šum": []}
+    names = nda_names()
+    if names is None and not args.no_nda_denylist:
+        print("the NDA denylist is missing (NDA_DENYLIST or "
+              f"{NDA_FILE}) — a row naming a client could reach data/longlist.csv.\n"
+              "  Pass --no-nda-denylist to run without it.", file=sys.stderr)
+        return 1
+    nda = nda_pattern(names or [])
+    kept, dropped = [], {"NDA": [], "infrastruktura": [], "citlivé": [], "šum": []}
     for r in rows:
         dom = r["Doména"]
-        # citlivost se hledá i v titulku a URL, relevance výhradně v doméně
+        # citlivost a NDA se hledají i v titulku a URL, relevance výhradně v doméně
         hay = f"{dom} {r.get('Ukázkový titulek','')} {r.get('Ukázková URL','')}"
-        if INFRA.search(dom) or (private and private.search(dom)):
+        if nda and names_any(nda, hay):
+            dropped["NDA"].append(dom)
+        elif INFRA.search(dom) or (private and private.search(dom)):
             dropped["infrastruktura"].append(dom)
         elif SENSITIVE.search(hay):
             dropped["citlivé"].append(dom)
@@ -178,9 +231,12 @@ def main() -> int:
         print(f"pozn.: běží bez {PRIVATE_HOSTS.relative_to(ROOT)} "
               "(--no-private-hosts) — filtrují se jen obecná pravidla")
     print(f"long list: {len(rows)} → {len(kept)} zveřejnitelných")
+    if nda is None:
+        print("pozn.: běží bez seznamu jmen pod NDA (--no-nda-denylist)")
     for label, doms in dropped.items():
         print(f"  vyřazeno ({label}): {len(doms)}")
-        if label != "šum":
+        # doména vyřazená kvůli NDA by jméno ukázala v terminálu i v logu
+        if label not in ("šum", "NDA"):
             for d in doms:
                 print(f"      {d}")
     return 0

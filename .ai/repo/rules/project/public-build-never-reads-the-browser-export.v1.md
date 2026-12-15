@@ -27,6 +27,10 @@ export". The boundary is structural rather than a matter of care: raw output sta
 - `data/longlist.csv` receives only what `tools/sanitize.py` passed.
 - Private hostnames go into the ignored `config/private-hosts.txt` (template:
   `config/private-hosts.example.txt`); the sanitizer keeps only generic patterns.
+- A client under an NDA is never named in any tracked file, in any form. The sanitizer drops
+  every row naming one (domain, title or URL, whole word) using the owner's list from
+  `NDA_DENYLIST` or `~/.config/korczis-hub/nda-denylist.txt`, prints only the count, and
+  refuses without the list unless given `--no-nda-denylist`; its allowlist never names one.
 - `.cache/` is otherwise ordinary build scratch; the rule is about the export, not the folder.
 
 # Enforcement
@@ -36,3 +40,8 @@ export". The boundary is structural rather than a matter of care: raw output sta
   `just validate`.
 - Not enforced: the check reads string literals only, so comments and composed paths slip
   past it; and nothing checks the sanitizer's own allowlist for widening.
+- `tests/sanitize_test.py`, run by `just test`, checks the NDA filter with invented names:
+  domain, title and URL matches dropped, a name inside a longer word kept, nothing printed,
+  a missing list refused.
+- Not enforced: no gate scans the tracked tree, the built site or commit messages against
+  the owner's list; the sanitizer guards only what reaches `data/longlist.csv`.
