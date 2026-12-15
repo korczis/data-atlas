@@ -360,6 +360,15 @@ aby ji nešlo zveřejnit omylem:
   poznámku a pokračoval, takže na cizím stroji tiše platily jen obecné vzory
   a interní hostnames mohly projít do zveřejněného long listu. Kdo ten soubor
   vědomě nemá, musí to říct: `python3 tools/sanitize.py --no-private-hosts`
+- **jméno klienta pod NDA se nezveřejní v žádné podobě** — ani doménou, ani
+  titulkem, ani adresou. Sanitizer vyřadí každý řádek, který takové jméno nese
+  jako celé slovo (bez ohledu na velikost písmen a diakritiku), a vyřazené
+  jen spočítá, nevypíše. Jména nejsou v repozitáři: čte je z proměnné
+  `NDA_DENYLIST` (jméno na řádek), jinak z vlastníkova
+  `~/.config/korczis-hub/nda-denylist.txt`. Bez seznamu neběží;
+  vědomě bez něj: `python3 tools/sanitize.py --no-nda-denylist`.
+  Allowlist `RELEVANT` jméno klienta nikdy nenese — co je v něm, je veřejné.
+  Chování hlídá `tests/sanitize_test.py` (v `just test`) s vymyšlenými jmény
 
 Před každým zveřejněním stojí za to projet `python3 tools/sanitize.py` a
 podívat se, co vyhodilo.

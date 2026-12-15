@@ -17,7 +17,7 @@ Sloupce sdružují příbuzná témata; úplné členění je v [`data/topics.js
 | `BG` Bulharsko | 2 | 3 | 1 | 1 | 3 | 1 | 1 | 2 | 2 | 3 | 1 | 1 | 1 | 1 | 4 | 9 |  | 2 | 1 | 3 | **42** |
 | `HR` Chorvatsko | 2 | 2 | 1 | 2 | 3 | 2 | 1 | 2 | 1 | 2 | 2 | 1 | 1 | 1 | 2 | 7 | 1 | 2 | 1 | 3 | **39** |
 | `CY` Kypr | 2 | 1 | 1 | 1 | 2 | 1 | 1 | 1 | 1 | 3 | 1 | 1 | · | 1 | 2 | 9 | 1 | 1 | 1 | 2 | **33** |
-| `CZ` Česko | 7 | 5 | 2 | 12 | 10 | 3 | 1 | 3 | 3 | 6 | 4 | 1 | 1 | 2 | 4 | 10 | 8 | 7 | 3 | 9 | **101** |
+| `CZ` Česko | 7 | 5 | 2 | 12 | 10 | 3 | 1 | 3 | 3 | 6 | 4 | 1 | 1 | 2 | 4 | 10 | 8 | 7 | 3 | 8 | **100** |
 | `DK` Dánsko | 3 | 1 | 1 | 2 | 3 | 2 | 1 | 2 | 1 | 3 | 1 | 1 | 1 | 1 | 1 | 9 | 2 | 2 | 1 | 3 | **41** |
 | `EE` Estonsko | 2 | 1 | 1 | 1 | 2 | 2 | 1 | 1 | 1 | 3 | 1 | 1 | 1 | 1 | 3 | 8 | 1 | 2 | 1 | 3 | **37** |
 | `FI` Finsko | 2 | 1 | 1 | 2 | 2 | 1 | 1 | 1 | 1 | 4 | 2 | 1 | 1 | 1 | 1 | 7 | 1 | 2 | 1 | 4 | **37** |
@@ -74,7 +74,7 @@ Sloupce sdružují příbuzná témata; úplné členění je v [`data/topics.js
 | Kyberbezpečnost a CERT | 32 | 25 | 30 | 10 |
 | Počasí a klima | 37 | 30 | 32 | 26 |
 | Transparentnost, volby, lobbing | 42 | 28 | 41 | 31 |
-| OSINT a investigace | 10 | 2 | 0 | 5 |
+| OSINT a investigace | 9 | 2 | 0 | 5 |
 | Archivy a historické zdroje | 61 | 30 | 54 | 15 |
 | Gazetteery a geokódování | 10 | 3 | 1 | 9 |
 | Mapové knihovny a basemapy | 15 | 1 | 0 | 5 |
@@ -88,7 +88,7 @@ Sloupce sdružují příbuzná témata; úplné členění je v [`data/topics.js
 | Přístup | Zdrojů |
 |---|--:|
 | `open` | 1218 |
-| `mixed` | 63 |
+| `mixed` | 62 |
 | `registration` | 39 |
 | `restricted` | 25 |
 | `paid` | 22 |
@@ -98,7 +98,7 @@ Sloupce sdružují příbuzná témata; úplné členění je v [`data/topics.js
 | `search` | 424 |
 | `api` | 277 |
 | `bulk` | 218 |
-| `none` | 162 |
+| `none` | 161 |
 | `download` | 158 |
 | `ogc` | 82 |
 | `sw` | 46 |
@@ -108,6 +108,6 @@ Sloupce sdružují příbuzná témata; úplné členění je v [`data/topics.js
 | `official` | 1112 |
 | `ngo` | 105 |
 | `intl` | 64 |
-| `commercial` | 46 |
+| `commercial` | 45 |
 | `research` | 23 |
 | `regional` | 17 |

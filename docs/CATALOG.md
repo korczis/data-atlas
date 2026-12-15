@@ -2,7 +2,7 @@
 
 # Katalog
 
-**1367** položek v **34** tématech a **31** zemích a rozsazích — **52** doložených v datech prohlížeče, **1315** doplněných rešerší.
+**1366** položek v **34** tématech a **31** zemích a rozsazích — **51** doložených v datech prohlížeče, **1315** doplněných rešerší.
 
 Katalog má dvě nezávislé osy. **Téma** říká, o jaký druh zdroje jde (katastr, obchodní rejstřík, zakázky); **země** říká, kde platí. Filtr země je přesná shoda — celoevropské zdroje stojí pod `EU`, celosvětové pod `GLOBAL`, a needitují se sedmadvacetkrát.
 
@@ -15,7 +15,7 @@ je doložená v exportu prohlížeče; `reference` znamená doplněno rešerší
 ## Země
 
 - `GLOBAL` Celosvětové — 130
-- `CZ` Česko — 101
+- `CZ` Česko — 100
 - `PL` Polsko — 66
 - `EU` Evropská unie — 58
 - `FR` Francie — 51
@@ -79,14 +79,14 @@ je doložená v exportu prohlížeče; `reference` znamená doplněno rešerší
 - [Regulace a licencované subjekty](#regulace-a-licencované-subjekty) — 226
 - [Nemovitosti a trh](#nemovitosti-a-trh) — 33
 
-**Rizika a OSINT** — 226
+**Rizika a OSINT** — 225
 
 - [Sankce a compliance](#sankce-a-compliance) — 3
 - [Kriminalita, IZS, bezpečnost](#kriminalita-izs-bezpečnost) — 41
 - [Kyberbezpečnost a CERT](#kyberbezpečnost-a-cert) — 32
 - [Počasí a klima](#počasí-a-klima) — 37
 - [Transparentnost, volby, lobbing](#transparentnost-volby-lobbing) — 42
-- [OSINT a investigace](#osint-a-investigace) — 10
+- [OSINT a investigace](#osint-a-investigace) — 9
 - [Archivy a historické zdroje](#archivy-a-historické-zdroje) — 61
 
 **Nástroje** — 72
@@ -1469,7 +1469,6 @@ je doložená v exportu prohlížeče; `reference` znamená doplněno rešerší
 | `GLOBAL` | [Bellingcat](https://www.bellingcat.com/) | `bellingcat.com` | Investigace z otevřených zdrojů — metodický toolkit pro geolokaci a verifikaci snímků a videí | open | none | reference |
 | `GLOBAL` | [ADS-B Exchange](https://www.adsbexchange.com/) | `adsbexchange.com` | Nefiltrované sledování letadel z komunitní sítě 25 tis. přijímačů — veřejná mapa zdarma, historická data, API, gRPC stream a S3 jen za placené předplatné | mixed | api | reference |
 | `GLOBAL` | [Global Fishing Watch](https://globalfishingwatch.org/) | `globalfishingwatch.org` | Pohyb plavidel z AIS a satelitní detekce — mapa, Vessel Viewer a datasety; API zdarma, ale až po registraci a vydání tokenu | registration | api | reference |
-| `CZ` | [Progresus OSINT](https://osint.cloud.progresus.cz/) | `osint.cloud.progresus.cz` | Platforma pro due diligence z veřejných zdrojů — přehled zdrojů, laboratoř a popis architektury. Provozuje ji autor tohoto katalogu, část je placená | mixed | none | history |
 | `CZ` | [vomaste.cz](https://vomaste.cz/) | `vomaste.cz` | Registr tvrzení, zdrojů a kauz s dossiery a globální mapou. Nezisková stránka autora tohoto katalogu | open | none | history |
 | `CZ` | [Investigace.cz](https://www.investigace.cz/) | `investigace.cz` | České centrum investigativní žurnalistiky (OCCRP) | open | none | bookmarks+history |
 

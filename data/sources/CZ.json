@@ -672,18 +672,6 @@
     "verified": "2026-08-28"
   },
   {
-    "id": "cz-progresus-osint",
-    "country": "CZ",
-    "topic": "osint",
-    "name": "Progresus OSINT",
-    "url": "https://osint.cloud.progresus.cz/",
-    "desc": "Platforma pro due diligence z veřejných zdrojů — přehled zdrojů, laboratoř a popis architektury. Provozuje ji autor tohoto katalogu, část je placená",
-    "kind": "commercial",
-    "access": "mixed",
-    "data": "none",
-    "verified": "2026-08-30"
-  },
-  {
     "id": "cz-vomaste-cz",
     "country": "CZ",
     "topic": "osint",

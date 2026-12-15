@@ -181,6 +181,14 @@ than a matter of care:
   is gitignored — a committed pattern leaks as much as a committed hostname, so
   `tools/sanitize.py` keeps only generic patterns. Template:
   [`config/private-hosts.example.txt`](config/private-hosts.example.txt).
+- a client under an NDA is never named in this public repository in any form,
+  not as a source, a domain, a title, a URL or an allowlist pattern.
+  `tools/sanitize.py` drops every long-list row that names one as a whole word
+  (any case, diacritics ignored) and prints only how many it dropped. The names
+  come from `NDA_DENYLIST` (one per line) or the owner's
+  `~/.config/korczis-hub/nda-denylist.txt`, never from the repository; without
+  either the sanitizer refuses unless given `--no-nda-denylist`.
+  `tests/sanitize_test.py` checks it with invented names.
 
 Never weaken the sanitizer, never widen what leaves `.cache/`, and never commit
 anything derived from a browser profile other than the two files listed above.
